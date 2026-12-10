@@ -1,0 +1,166 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Analytics Dashboard — Research Portal</title>
+<link rel="icon" href="/static/favicon.ico">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<script src="https://cdn.jsdelivr.net/npm/chart.js"></script>
+<style>
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Segoe UI',system-ui,sans-serif;background:#f0f4f8;color:#1a202c;min-height:100vh;padding:24px}
+  .container{max-width:1100px;margin:0 auto}
+  .header{display:flex;align-items:center;justify-content:space-between;margin-bottom:24px}
+  .header h1{font-size:22px;color:#1e3a5f}
+  .btn-back{padding:8px 16px;background:#fff;border:1px solid #e2e8f0;border-radius:8px;text-decoration:none;color:#1e3a5f;font-size:14px;font-weight:600}
+  
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-bottom:24px}
+  .stat-card{background:#fff;padding:20px;border-radius:12px;border:1px solid #e2e8f0;display:flex;flex-direction:column;gap:4px}
+  .stat-val{font-size:28px;font-weight:700;color:#1e3a5f}
+  .stat-lbl{font-size:12px;color:#6b7280;text-transform:uppercase;letter-spacing:0.05em}
+
+  .charts-grid{display:grid;grid-template-columns:1fr 1fr;gap:24px;margin-bottom:24px}
+  .chart-card{background:#fff;padding:24px;border-radius:12px;border:1px solid #e2e8f0}
+  .chart-card h2{font-size:16px;margin-bottom:20px;color:#1e3a5f}
+
+  .table-card{background:#fff;padding:24px;border-radius:12px;border:1px solid #e2e8f0;margin-bottom:24px}
+  .table-card h2{font-size:16px;margin-bottom:16px;color:#1e3a5f}
+  table{width:100%;border-collapse:collapse;font-size:13px}
+  th{text-align:left;padding:12px;border-bottom:2px solid #f1f5f9;color:#6b7280;font-weight:600}
+  td{padding:12px;border-bottom:1px solid #f1f5f9;color:#374151}
+  .accuracy-badge{padding:2px 8px;border-radius:99px;font-size:11px;font-weight:600}
+  .accuracy-high{background:#f0fdf4;color:#16a34a}
+  .accuracy-med{background:#fffbeb;color:#d97706}
+  .accuracy-low{background:#fff1f2;color:#dc2626}
+
+  @media(max-width:800px){
+    .charts-grid{grid-template-columns:1fr}
+  }
+  .loading-overlay{position:fixed;inset:0;background:rgba(255,255,255,0.8);display:flex;align-items:center;justify-content:center;z-index:1000;font-weight:600;color:#1e3a5f}
+</style>
+</head>
+<body>
+<div id="loader" class="loading-overlay">📊 Loading Analytics...</div>
+<div class="container">
+  <div class="header">
+    <h1>📊 Learning Analytics</h1>
+    <a href="/dashboard" class="btn-back">← Back to Portal</a>
+  </div>
+
+  <div class="stats-grid">
+    <div class="stat-card">
+      <span class="stat-lbl">Mastery Score</span>
+      <span class="stat-val" id="mastery">0%</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-lbl">Current Streak</span>
+      <span class="stat-val" id="streak">0 days</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-lbl">Due for Review</span>
+      <span class="stat-val" id="due">0</span>
+    </div>
+    <div class="stat-card">
+      <span class="stat-lbl">Reading Progress</span>
+      <span class="stat-val" id="reading">0/0</span>
+    </div>
+  </div>
+
+  <div class="charts-grid">
+    <div class="chart-card">
+      <h2>Knowledge Distribution (by Category)</h2>
+      <canvas id="categoryChart"></canvas>
+    </div>
+    <div class="chart-card">
+      <h2>Quiz Performance History</h2>
+      <canvas id="quizChart"></canvas>
+    </div>
+  </div>
+
+  <div class="table-card">
+    <h2>Subject Mastery Details</h2>
+    <table>
+      <thead>
+        <tr>
+          <th>Paper Title</th>
+          <th>Attempts</th>
+          <th>Correct</th>
+          <th>Accuracy</th>
+        </tr>
+      </thead>
+      <tbody id="paper-stats-body"></tbody>
+    </table>
+  </div>
+</div>
+
+<script>
+async function loadAnalytics() {
+  try {
+    const res = await fetch('/api/analytics');
+    const data = await res.json();
+
+    document.getElementById('mastery').innerText = data.mastery + '%';
+    document.getElementById('streak').innerText = data.streak + ' days';
+    
+    let totalDue = 0;
+    data.due_cards.forEach(d => totalDue += d.due);
+    document.getElementById('due').innerText = totalDue;
+    document.getElementById('reading').innerText = `${data.reading.read}/${data.reading.saved}`;
+
+    new Chart(document.getElementById('categoryChart'), {
+      type: 'doughnut',
+      data: {
+        labels: data.categories.map(c => c.category),
+        datasets: [{
+          data: data.categories.map(c => c.count),
+          backgroundColor: ['#1e3a5f', '#2563eb', '#3b82f6', '#60a5fa', '#93c5fd', '#bfdbfe']
+        }]
+      }
+    });
+
+    const quizData = [...data.quiz_history].reverse();
+    new Chart(document.getElementById('quizChart'), {
+      type: 'line',
+      data: {
+        labels: quizData.map(q => new Date(q.attempted_at).toLocaleDateString()),
+        datasets: [{
+          label: 'Score %',
+          data: quizData.map(q => q.percentage),
+          borderColor: '#1e3a5f',
+          fill: true,
+          tension: 0.3
+        }]
+      }
+    });
+
+    const tbody = document.getElementById('paper-stats-body');
+    data.per_paper_accuracy.forEach(p => {
+      const accClass = p.accuracy >= 80 ? 'accuracy-high' : (p.accuracy >= 50 ? 'accuracy-med' : 'accuracy-low');
+      tbody.innerHTML += `<tr>
+        <td>${p.title}</td>
+        <td>${p.total_attempts}</td>
+        <td>${p.correct_count}</td>
+        <td><span class="accuracy-badge ${accClass}">${p.accuracy}%</span></td>
+      </tr>`;
+    });
+    document.getElementById('loader').style.display = 'none';
+  } catch (err) { 
+    console.error(err);
+    document.getElementById('loader').innerText = "Failed to load analytics.";
+  }
+}
+window.onload = loadAnalytics;
+
+// Global fetch interceptor for JWT expiry
+const _origFetch = window.fetch;
+window.fetch = async (...args) => {
+  const res = await _origFetch(...args);
+  if (res.status === 401) {
+    window.location.href = "/?expired=true";
+  }
+  return res;
+};
+</script>
+</body>
+</html>

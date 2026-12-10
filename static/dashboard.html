@@ -1,0 +1,536 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Research Portal — Dashboard</title>
+<link rel="icon" href="/static/favicon.ico">
+<link rel="apple-touch-icon" href="/static/apple-touch-icon.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --primary: #2563eb;
+    --primary-light: #eff6ff;
+    --primary-dark: #1e40af;
+    --bg: #f8fafc;
+    --card-bg: #ffffff;
+    --text-main: #0f172a;
+    --text-muted: #64748b;
+    --border: #e2e8f0;
+    --radius: 12px;
+    --shadow: 0 4px 6px -1px rgba(0,0,0,0.1), 0 2px 4px -2px rgba(0,0,0,0.1);
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:'Inter',sans-serif;background:var(--bg);color:var(--text-main);min-height:100vh;display:flex;flex-direction:column}
+  
+  .topbar{background:#fff;border-bottom:1px solid var(--border);padding:0 32px;height:64px;display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;z-index:100}
+  .topbar-left{display:flex;align-items:center;gap:12px}
+  .topbar h1{font-size:18px;font-weight:700;color:var(--primary)}
+  .user-badge{background:var(--primary-light);color:var(--primary);padding:6px 12px;border-radius:20px;font-size:13px;font-weight:600;display:flex;align-items:center;gap:8px}
+
+  .main-container{display:flex;flex:1;max-width:1400px;margin:0 auto;width:100%}
+  
+  /* Sidebar Nav */
+  .sidebar{width:260px;background:#fff;border-right:1px solid var(--border);padding:24px 16px;display:flex;flex-direction:column;gap:4px}
+  .nav-btn{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:var(--radius);font-size:14px;font-weight:500;color:var(--text-muted);cursor:pointer;border:none;background:none;transition:.2s;text-align:left}
+  .nav-btn:hover{background:var(--bg);color:var(--text-main)}
+  .nav-btn.active{background:var(--primary-light);color:var(--primary)}
+  .nav-btn i{font-size:18px}
+
+  .content-area{flex:1;padding:32px;overflow-y:auto}
+  .page{display:none;animation:fadeIn 0.3s ease-out}
+  .page.active{display:block}
+  @keyframes fadeIn { from{opacity:0;transform:translateY(10px)} to{opacity:1;transform:translateY(0)} }
+
+  /* Stats Grid */
+  .stats-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:20px;margin-bottom:32px}
+  .stat-card{background:#fff;padding:24px;border-radius:var(--radius);border:1px solid var(--border);box-shadow:var(--shadow)}
+  .stat-val{font-size:28px;font-weight:700;color:var(--text-main);margin-bottom:4px}
+  .stat-lbl{font-size:12px;color:var(--text-muted);font-weight:600;text-transform:uppercase;letter-spacing:0.05em}
+
+  /* Paper Cards */
+  .grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(380px,1fr));gap:24px}
+  .paper-card{background:#fff;border-radius:16px;border:1px solid var(--border);padding:24px;transition:.2s;display:flex;flex-direction:column;gap:16px;box-shadow:var(--shadow)}
+  .paper-card:hover{transform:translateY(-4px);border-color:var(--primary);box-shadow:0 20px 25px -5px rgba(0,0,0,0.1)}
+  .paper-title{font-size:16px;font-weight:700;line-height:1.4;color:var(--text-main)}
+  .paper-meta{font-size:13px;color:var(--text-muted)}
+  .paper-footer{margin-top:auto;display:flex;justify-content:space-between;align-items:center;padding-top:16px;border-top:1px solid var(--border)}
+  
+  .btn{padding:10px 20px;border-radius:10px;font-size:13px;font-weight:600;cursor:pointer;border:1px solid transparent;transition:.2s;display:inline-flex;align-items:center;gap:8px}
+  .btn-primary{background:var(--primary);color:#fff}
+  .btn-primary:hover{background:var(--primary-dark)}
+  .btn-outline{background:#fff;border-color:var(--border);color:var(--text-main)}
+  .btn-outline:hover{background:var(--bg)}
+  .btn-sm{padding:6px 12px;font-size:12px}
+
+  /* Modal */
+  .modal-overlay{display:none;position:fixed;inset:0;background:rgba(15,23,42,0.5);backdrop-filter:blur(4px);z-index:200;align-items:center;justify-content:center;padding:20px}
+  .modal-overlay.active{display:flex}
+  .modal{background:#fff;border-radius:24px;width:100%;max-width:900px;max-height:90vh;display:flex;flex-direction:column;overflow:hidden;box-shadow:0 25px 50px -12px rgba(0,0,0,0.25)}
+  .modal-header{padding:24px 32px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center}
+  .modal-tabs{display:flex;background:var(--bg);padding:6px;gap:4px;border-radius:12px;margin:16px 32px}
+  .modal-tab{flex:1;padding:8px;text-align:center;font-size:13px;font-weight:600;border-radius:8px;cursor:pointer;color:var(--text-muted);transition:.2s}
+  .modal-tab.active{background:#fff;color:var(--primary);box-shadow:var(--shadow)}
+  .modal-body{flex:1;overflow-y:auto;padding:0 32px 32px}
+
+  /* Chat UI */
+  .chat-container{display:flex;flex-direction:column;height:500px;background:var(--bg);border-radius:16px;border:1px solid var(--border);overflow:hidden}
+  .chat-messages{flex:1;padding:24px;overflow-y:auto;display:flex;flex-direction:column;gap:16px}
+  .bubble{max-width:80%;padding:12px 16px;border-radius:16px;font-size:14px;line-height:1.5}
+  .bubble-ai{background:#fff;color:var(--text-main);align-self:flex-start;border:1px solid var(--border);border-bottom-left-radius:4px}
+  .bubble-user{background:var(--primary);color:#fff;align-self:flex-end;border-bottom-right-radius:4px}
+  .chat-input-area{padding:16px;background:#fff;border-top:1px solid var(--border);display:flex;gap:12px}
+  .chat-input-area input{flex:1;border:1px solid var(--border);border-radius:12px;padding:12px 16px;outline:none;font-size:14px}
+
+  /* Canvas UI */
+  .canvas-wrap{border:1px solid var(--border);border-radius:16px;background:#fff;margin-top:16px;position:relative;touch-action:none}
+  .canvas-toolbar{display:flex;gap:12px;margin-bottom:12px;background:var(--bg);padding:8px;border-radius:12px}
+  .tool-icon{width:36px;height:36px;display:flex;align-items:center;justify-content:center;border-radius:8px;cursor:pointer;font-size:18px;transition:.2s}
+  .tool-icon.active{background:var(--primary);color:#fff}
+
+  /* Search */
+  .search-bar{background:#fff;border:1px solid var(--border);padding:8px;border-radius:16px;display:flex;gap:8px;margin-bottom:32px;box-shadow:var(--shadow)}
+  .search-bar input{flex:1;border:none;padding:8px 16px;outline:none;font-size:15px}
+  .search-bar select{border:none;border-left:1px solid var(--border);padding:0 16px;outline:none;color:var(--text-muted);font-weight:500}
+
+  @media(max-width:1000px){ .sidebar{display:none} .main-container{flex-direction:column} }
+
+  /* Summary Levels & Chat Enhancements */
+  .level-row{display:flex;gap:12px;margin:20px 0;justify-content:center}
+  .level-btn{padding:12px 24px;border-radius:12px;font-size:15px;font-weight:700;cursor:pointer;border:1px solid var(--border);background:#fff;color:var(--text-muted);transition:.2s}
+  .level-btn:hover{border-color:var(--primary);color:var(--primary)}
+  .level-btn.active{background:var(--primary);color:#fff;border-color:var(--primary);box-shadow:var(--shadow)}
+
+  .mini-chat-row{display:flex;gap:12px;padding:16px;background:#fff;border:1px solid var(--border);border-radius:16px;margin-top:12px}
+  .mini-chat-row input{flex:1;border:none;outline:none;font-size:16px;font-weight:500}
+  .mini-chat-row .btn{padding:12px 24px;font-size:14px;font-weight:700;text-transform:uppercase}
+
+  .summary-content{font-size:16px;line-height:1.8;color:var(--text-main);padding:24px;background:var(--bg);border-radius:20px;border:1px solid var(--border)}
+  .read-content{font-size:15px;line-height:1.7;padding:24px;background:#fff;border-radius:16px;border:1px solid var(--border);white-space:pre-wrap}
+
+  /* Daily Digest Styles */
+  .digest-card { background: #fff; padding: 24px; border-radius: var(--radius); border: 1px solid var(--border); box-shadow: var(--shadow); border-left: 4px solid var(--primary); margin-bottom: 32px; animation: fadeIn 0.5s ease-out; }
+  .digest-paper-item { background: var(--bg); padding: 12px; border-radius: 8px; border: 1px solid var(--border); font-size: 13px; transition: 0.2s; display: flex; flex-direction: column; gap: 4px; }
+  .digest-paper-item:hover { border-color: var(--primary); background: var(--primary-light); }
+  .digest-paper-title { font-weight: 600; color: var(--text-main); }
+  .digest-paper-authors { font-size: 11px; color: var(--text-muted); }
+</style>
+</head>
+<body>
+
+<div class="topbar">
+  <div class="topbar-left">
+    <h1>🔬 ResearchPortal</h1>
+  </div>
+  <div style="display:flex;gap:20px;align-items:center">
+    <div class="user-badge"><span id="user-name">Loading...</span></div>
+    <button class="btn btn-outline btn-sm" onclick="logout()">Sign Out</button>
+  </div>
+</div>
+
+<div class="main-container">
+  <nav class="sidebar">
+    <button class="nav-btn active" onclick="showPage('browse',this)"><span>🌐</span> Global Discovery</button>
+    <button class="nav-btn"       onclick="showPage('library',this)"><span>📌</span> My Collection</button>
+    <button class="nav-btn"       onclick="showPage('notes',this)"><span>📓</span> My Annotations</button>
+    <button class="nav-btn"       onclick="showPage('lab',this)"><span>🧪</span> AI Research Lab</button>
+    <button class="nav-btn"       onclick="showPage('chat',this)"><span>🤖</span> Assistant Chat</button>
+    <button class="nav-btn"       onclick="showPage('study',this)"><span>🎓</span> Study Room</button>
+    <a href="/quiz" class="nav-btn" style="text-decoration:none"><span>📝</span> Quiz Mode</a>
+    <a href="/analytics" class="nav-btn" style="text-decoration:none"><span>📊</span> Analytics</a>
+    <div style="margin-top:auto;padding:16px;background:var(--bg);border-radius:var(--radius)">
+      <p style="font-size:11px;font-weight:700;color:var(--text-muted);text-transform:uppercase">Powering Research</p>
+      <p style="font-size:12px;color:var(--text-main);margin-top:4px">v2.1 Enterprise AI</p>
+    </div>
+  </nav>
+
+  <main class="content-area">
+    <!-- BROWSE -->
+    <div class="page active" id="page-browse">
+      <div id="daily-digest-container" style="display:none"></div>
+      <div class="stats-grid" id="stats-row"></div>
+      
+      <div class="search-bar">
+        <input id="search-q" placeholder="Search papers by title, author, or topic..." onkeydown="if(event.key==='Enter')doSearch()">
+        <select id="search-cat" onchange="doSearch()"><option value="">All Fields</option></select>
+        <div style="display:flex;align-items:center;gap:8px;padding:0 12px;border-left:1px solid var(--border)">
+          <input type="checkbox" id="search-arxiv-toggle" onchange="doSearch()" checked>
+          <label for="search-arxiv-toggle" style="font-size:12px;font-weight:600;white-space:nowrap">ArXiv Search</label>
+        </div>
+        <button class="btn btn-primary" onclick="doSearch()">Search</button>
+      </div>
+
+      <div class="content-toggle" style="display:flex;gap:12px;margin-bottom:24px">
+        <button class="btn btn-sm btn-outline active" id="toggle-research" onclick="switchContent('research')">Research Papers</button>
+        <button class="btn btn-sm btn-outline"        id="toggle-exam"     onclick="switchContent('exam')">Exam & Job Prep</button>
+      </div>
+
+      <div id="section-research"><div id="browse-results" class="grid"></div></div>
+      <div id="section-exam" style="display:none"><div id="qp-results" class="grid"></div></div>
+    </div>
+
+    <!-- COLLECTION -->
+    <div class="page" id="page-library">
+      <div style="margin-bottom:24px">
+        <h2>My Collection</h2>
+        <p style="color:var(--text-muted)">Your personally curated research library.</p>
+      </div>
+      <div id="library-list" class="grid"></div>
+    </div>
+
+    <!-- NOTES -->
+    <div class="page" id="page-notes">
+      <div style="margin-bottom:24px">
+        <h2>Annotations & Insights</h2>
+        <p style="color:var(--text-muted)">A timeline of your handwritten and typed thoughts.</p>
+      </div>
+      <div id="all-notes-list" class="grid"></div>
+    </div>
+
+    <!-- LAB -->
+    <div class="page" id="page-lab">
+      <div style="margin-bottom:32px">
+        <h2>AI Research Lab</h2>
+        <p style="color:var(--text-muted)">Generate synthesis reports or discover research gaps.</p>
+      </div>
+      <div style="display:grid;grid-template-columns:1fr 1fr;gap:24px">
+        <div class="card">
+          <h3>Synthesis Engine</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin:12px 0">Compare findings across your library.</p>
+          <input id="syn-topic" placeholder="e.g. LLM safety alignment" style="width:100%;padding:12px;border-radius:10px;border:1px solid var(--border);margin-bottom:16px">
+          <button class="btn btn-primary" style="width:100%" onclick="doSynthesize()">Run Analysis</button>
+        </div>
+        <div class="card">
+          <h3>Gap Finder</h3>
+          <p style="font-size:13px;color:var(--text-muted);margin:12px 0">Identify unexplored research areas.</p>
+          <button class="btn btn-outline" style="width:100%;margin-top:44px" onclick="findGaps()">Scan for Gaps</button>
+        </div>
+      </div>
+      <div id="lab-results" style="display:none;margin-top:32px" class="card">
+        <h3 id="lab-title" style="margin-bottom:16px"></h3>
+        <div id="lab-body" style="font-size:14px;line-height:1.7;white-space:pre-wrap;color:var(--text-main)"></div>
+      </div>
+    </div>
+
+    <!-- CHAT PAGE -->
+    <div class="page" id="page-chat">
+      <div class="chat-container">
+        <div style="padding:12px 20px;border-bottom:1px solid var(--border);background:#fff;display:flex;justify-content:space-between;align-items:center">
+          <span style="font-weight:600;font-size:14px">AI Research Assistant</span>
+          <select id="chat-paper-select" style="font-size:12px;padding:4px;border-radius:6px;border:1px solid var(--border)"><option value="">Full Library context</option></select>
+        </div>
+        <div id="chat-msgs" class="chat-messages">
+          <div class="bubble bubble-ai">Hello! Select a paper or ask a general question about your library.</div>
+        </div>
+        <div class="chat-input-area">
+          <input id="chat-input" placeholder="Message assistant..." onkeydown="if(event.key==='Enter')sendChat()">
+          <button class="btn btn-primary" onclick="sendChat()">Send</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- STUDY PAGE -->
+    <div class="page" id="page-study">
+      <div id="study-select">
+        <h2>Study Room</h2>
+        <p style="color:var(--text-muted);margin-bottom:24px">Practice active recall with AI-generated flashcards.</p>
+        <div id="study-paper-list" class="grid"></div>
+      </div>
+      <div id="study-session" style="display:none;max-width:600px;margin:0 auto">
+        <div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:24px"><h2 id="study-title"></h2><button class="btn btn-sm btn-outline" onclick="exitStudy()">Close</button></div>
+        <div style="height:300px;perspective:1000px;cursor:pointer" onclick="flipCard()">
+          <div id="fc-card" style="width:100%;height:100%;background:#fff;border:2px solid var(--primary);border-radius:24px;display:flex;align-items:center;justify-content:center;padding:40px;text-align:center;font-size:18px;font-weight:500;box-shadow:0 20px 25px -5px rgba(0,0,0,0.1)">
+            <div id="fc-text">Loading...</div>
+          </div>
+        </div>
+        <div id="fc-grade" style="display:none;margin-top:24px;justify-content:center;gap:12px">
+          <button class="btn btn-outline" style="border-color:#fecaca;color:#dc2626" onclick="gradeCard(1)">Wrong</button>
+          <button class="btn btn-outline" style="border-color:#fde68a;color:#d97706" onclick="gradeCard(3)">Good</button>
+          <button class="btn btn-outline" style="border-color:#bbf7d0;color:#16a34a" onclick="gradeCard(5)">Mastered</button>
+        </div>
+      </div>
+    </div>
+  </main>
+</div>
+
+<!-- MODAL -->
+<div class="modal-overlay" id="paper-modal">
+  <div class="modal">
+    <div class="modal-header">
+      <h3 id="modal-paper-title"></h3>
+      <button class="btn btn-sm btn-outline" onclick="closeModal()">Close</button>
+    </div>
+    <div class="modal-tabs">
+      <div class="modal-tab active" id="tab-read" onclick="switchTab('read')">Reading</div>
+      <div class="modal-tab" id="tab-summary" onclick="switchTab('summary')">AI Insights</div>
+      <div class="modal-tab" id="tab-notes" onclick="switchTab('notes')">Notes</div>
+      <div class="modal-tab" id="tab-chat" onclick="switchTab('chat')">Assistant</div>
+    </div>
+    <div class="modal-body">
+      <div id="panel-read"><div id="read-body" class="read-content"></div></div>
+      <div id="panel-summary" style="display:none">
+        <div class="level-row">
+          <button class="level-btn active" onclick="setLevel('expert',this)">PhD Level</button>
+          <button class="level-btn" onclick="setLevel('undergraduate',this)">Clear</button>
+          <button class="level-btn" onclick="setLevel('eli5',this)">Simple</button>
+        </div>
+        <div id="summary-body" class="summary-content"></div>
+        <div class="audio-row" id="audio-row" style="display:none">
+          <audio id="audio-player" controls style="flex:1"></audio>
+          <button class="btn btn-primary btn-sm" onclick="loadAudio()" id="audio-btn">Play Audio</button>
+        </div>
+      </div>
+      <div id="panel-notes" style="display:none">
+        <div class="notes-toggle">
+          <button class="nt-btn active" id="nt-type" onclick="setNoteMode('type')">Typed Notes</button>
+          <button class="nt-btn" id="nt-draw" onclick="setNoteMode('draw')">Handwritten</button>
+        </div>
+        <div id="notes-type-wrapper"><textarea id="paper-notes-area" style="width:100%;height:300px;padding:16px;border:1px solid var(--border);border-radius:16px;font-family:inherit;resize:none;outline:none"></textarea></div>
+        <div id="notes-draw-wrapper" style="display:none">
+          <div class="canvas-toolbar"><div class="tool-icon active" id="tool-pen" onclick="setTool('pen')">✏️</div><div class="tool-icon" id="tool-erase" onclick="setTool('erase')">🧼</div><button class="btn btn-sm btn-outline" style="margin-left:auto" onclick="clearCanvas()">Clear</button></div>
+          <div class="canvas-wrap"><canvas id="notes-canvas" width="800" height="320"></canvas></div>
+        </div>
+        <div style="text-align:right;margin-top:16px"><button class="btn btn-primary" onclick="saveNotes()">Save All</button></div>
+      </div>
+      <div id="panel-chat" style="display:none">
+        <div class="mini-chat-msgs" id="mini-chat-msgs" style="height:350px"></div>
+        <div class="mini-chat-row"><input id="mini-chat-input" placeholder="Ask about this paper..." onkeydown="if(event.key==='Enter')sendMiniChat()"><button class="btn btn-primary" onclick="sendMiniChat()">Ask AI</button></div>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script>
+let currentUser=null, chatPaperId=null, libraryIds=new Set(), studyCards=[], studyIdx=0, studyFlipped=false;
+let modalPaperId=null, modalPaperType='research', summaryLevel='expert', summaryCache={}, miniChatLoading=false, currentPage='browse';
+let canvas, ctx, isDrawing=false, currentTool='pen', lastX=0, lastY=0;
+
+function initCanvas() {
+  canvas = document.getElementById('notes-canvas'); if(!canvas) return;
+  ctx = canvas.getContext('2d'); ctx.strokeStyle = '#1e3a5f'; ctx.lineWidth = 2; ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  const getPos = e => { const r=canvas.getBoundingClientRect(); return [ (e.clientX||(e.touches?e.touches[0].clientX:0))-r.left, (e.clientY||(e.touches?e.touches[0].clientY:0))-r.top ]; };
+  const start = e => { isDrawing=true; [lastX,lastY]=getPos(e); if(e.type.startsWith('touch')) e.preventDefault(); };
+  const move = e => { if(!isDrawing)return; const [x,y]=getPos(e); ctx.beginPath(); ctx.moveTo(lastX,lastY); ctx.lineTo(x,y); ctx.globalCompositeOperation=currentTool==='erase'?'destination-out':'source-over'; ctx.lineWidth=currentTool==='erase'?20:2; ctx.stroke(); [lastX,lastY]=[x,y]; if(e.type.startsWith('touch')) e.preventDefault(); };
+  canvas.addEventListener('mousedown',start); canvas.addEventListener('mousemove',move); window.addEventListener('mouseup',()=>isDrawing=false);
+  canvas.addEventListener('touchstart',start,{passive:false}); canvas.addEventListener('touchmove',move,{passive:false}); canvas.addEventListener('touchend',()=>isDrawing=false);
+}
+function setTool(t) { currentTool=t; document.getElementById('tool-pen').classList.toggle('active',t==='pen'); document.getElementById('tool-erase').classList.toggle('active',t==='erase'); }
+function clearCanvas() { if(ctx) ctx.clearRect(0,0,canvas.width,canvas.height); }
+function setNoteMode(m) {
+  document.getElementById('notes-type-wrapper').style.display=m==='type'?'block':'none';
+  document.getElementById('notes-draw-wrapper').style.display=m==='draw'?'block':'none';
+  document.getElementById('nt-type').classList.toggle('active',m==='type');
+  document.getElementById('nt-draw').classList.toggle('active',m==='draw');
+  if(m==='draw'&&!canvas) initCanvas();
+}
+
+async function init() {
+  const res=await fetch('/api/me'); if(!res.ok){location.href='/';return;}
+  const d=await res.json(); currentUser=d.user; document.getElementById('user-name').textContent=d.user.name;
+  if(d.user.role==='admin') document.getElementById('admin-link').style.display='inline';
+  loadStats(); loadCategories(); doSearch(); loadChatPapers(); loadDailyDigest();
+}
+async function logout() { await fetch('/api/logout',{method:'POST'}); window.location.href='/'; }
+function showPage(id, btn) {
+  currentPage=id; document.querySelectorAll('.page').forEach(p=>p.classList.remove('active'));
+  document.querySelectorAll('.nav-btn').forEach(t=>t.classList.remove('active'));
+  document.getElementById('page-'+id).classList.add('active'); if(btn) btn.classList.add('active');
+  if(id==='library') loadLibrary(); if(id==='study') loadStudyPapers(); if(id==='notes') loadAllNotes();
+}
+function esc(s) { return (s||'').replace(/'/g,"\\'").replace(/"/g,'&quot;'); }
+function switchContent(t) {
+  const isE=t==='exam'; document.getElementById('section-research').style.display=isE?'none':'block'; document.getElementById('section-exam').style.display=isE?'block':'none';
+  document.getElementById('toggle-research').classList.toggle('active',!isE); document.getElementById('toggle-exam').classList.toggle('active',isE);
+}
+async function loadStats() {
+  const res=await fetch('/api/stats'); const d=await res.json();
+  document.getElementById('stats-row').innerHTML=[{i:'📄',n:d.total_papers,l:'Total Papers'},{i:'📌',n:d.saved,l:'Library'},{i:'✅',n:d.read,l:'Completed'},{i:'🔥',n:d.streak,l:'Streak'}]
+    .map(s=>`<div class="stat-card"><div class="stat-val">${s.n}</div><div class="stat-lbl">${s.l}</div></div>`).join('');
+}
+async function loadDailyDigest() {
+  try {
+    const res = await fetch('/api/daily_digest');
+    const d = await res.json();
+    if (!d.success || !d.papers || d.papers.length === 0) return;
+
+    const container = document.getElementById('daily-digest-container');
+    container.style.display = 'block';
+    container.className = 'digest-card';
+    
+    let papersHtml = d.papers.map(p => `
+      <div class="digest-paper-item">
+        <div onclick="window.open('${p.link}', '_blank')" style="cursor:pointer">
+          <div class="digest-paper-title">${p.title}</div>
+          <div class="digest-paper-authors">${p.authors} · ${p.published}</div>
+        </div>
+        <button class="btn btn-sm btn-outline" style="margin-top:8px; width:fit-content" 
+                onclick="handleArxivAction('${esc(p.title)}', '${p.link}', '${esc(p.summary)}', '${esc(p.authors)}', 'save')">
+          + Save to Library
+        </button>
+      </div>
+    `).join('');
+
+    container.innerHTML = `
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:12px">
+        <h3 style="display:flex; align-items:center; gap:8px">✨ Your Daily Research Digest</h3>
+        <span style="font-size:12px; color:var(--text-muted)">${new Date().toLocaleDateString()}</span>
+      </div>
+      <p style="font-size:14px; line-height:1.6; color:var(--text-main); margin-bottom:16px">${d.digest}</p>
+      <div style="display:grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap:12px">
+        ${papersHtml}
+      </div>
+      <div style="margin-top:16px; font-size:12px; color:var(--text-muted); text-align:right">
+        Powered by ArXiv & AI
+      </div>
+    `;
+  } catch (e) {
+    console.error("Failed to load daily digest", e);
+  }
+}
+async function loadCategories() {
+  const res=await fetch('/api/categories'); const d=await res.json();
+  const sel=document.getElementById('search-cat'); d.categories.forEach(c=>{const o=document.createElement('option');o.value=c;o.textContent=c;sel.appendChild(o);});
+}
+async function handleArxivAction(title, link, summary, authors, action) {
+  const res = await fetch('/api/save_paper', {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ title, link, summary, authors, category: 'General' })
+  });
+  const d = await res.json();
+  if (d.success) {
+    libraryIds.add(d.paper_id);
+    if (action === 'save') {
+      alert('Paper imported and now indexing in background!');
+      doSearch();
+    } else if (action === 'quiz') {
+      startPaperQuiz(d.paper_id);
+    } else {
+      openModal(d.paper_id, title, action, 'research');
+    }
+    loadStats(); loadLibrary();
+  }
+}
+function startPaperQuiz(id) {
+  window.location.href = `/quiz?paper_id=${id}`;
+}
+async function doSearch() {
+  const q=document.getElementById('search-q').value.trim(), cat=document.getElementById('search-cat').value;
+  const useArxiv = document.getElementById('search-arxiv-toggle').checked;
+  const source = useArxiv ? 'arxiv' : 'local';
+  const res=await fetch(`/api/papers?q=${encodeURIComponent(q)}&category=${encodeURIComponent(cat)}&source=${source}`);
+  const d=await res.json(); renderPapers(d.papers,'browse-results','browse');
+}
+function renderPapers(papers, id, mode) {
+  const el=document.getElementById(id); if(!papers.length){el.innerHTML='<div class="empty">📭 No results found</div>';return;}
+  el.innerHTML=papers.map(p=>{
+    const isS=libraryIds.has(p.id), type=p.type||'research', isArxiv = p.source === 'arxiv';
+    const authors = p.authors && p.authors !== 'Unknown' ? p.authors : 'Research Contribution';
+    const meta = [authors, p.year, p.category].filter(x => x && x !== 'N/A').join(' · ');
+    const openAction = isArxiv ? `handleArxivAction('${esc(p.title)}', '${p.link}', '${esc(p.summary)}', '${esc(authors)}', 'read')` : `openModal(${p.id},'${esc(p.title)}','read','${type}')`;
+    const aiAction = isArxiv ? `handleArxivAction('${esc(p.title)}', '${p.link}', '${esc(p.summary)}', '${esc(authors)}', 'summary')` : `openModal(${p.id},'${esc(p.title)}','summary','${type}')`;
+    const quizAction = isArxiv ? `handleArxivAction('${esc(p.title)}', '${p.link}', '${esc(p.summary)}', '${esc(authors)}', 'quiz')` : `startPaperQuiz(${p.id})`;
+
+    return `<div class="paper-card"><div class="paper-title">${isArxiv ? '🌐 ' : ''}${p.title}</div><div class="paper-meta">${meta}</div>
+      <div style="display:flex;gap:6px;flex-wrap:wrap">
+        <button class="btn btn-sm btn-primary" onclick="${openAction}">📖 Read</button>
+        <button class="btn btn-sm btn-outline" onclick="${aiAction}">📝 AI</button>
+        <button class="btn btn-sm btn-outline" onclick="${quizAction}">📝 Quiz</button>
+        ${!isArxiv ? `<button class="btn btn-sm btn-outline" onclick="showPage('study', null); startStudy(${p.id},'${esc(p.title)}')">🗂️ Flashcards</button>` : ''}
+      </div>
+      <div class="paper-footer"><div style="display:flex;gap:8px">
+        ${isArxiv ? `<button class="btn btn-sm btn-primary" onclick="handleArxivAction('${esc(p.title)}', '${p.link}', '${esc(p.summary)}', '${esc(authors)}', 'save')">+ Add to Library</button>` : ''}
+        ${mode==='browse'&&!isArxiv&&!isS?`<button class="btn btn-sm btn-primary" onclick="saveToLibrary(${p.id})">+ Save to Library</button>`:''}
+        ${mode==='library'?`<button class="btn btn-sm btn-outline" onclick="toggleRead(${p.id},${!p.is_read})">${p.is_read?'Undo':'Done'}</button>`:''}
+      </div></div></div>`}).join('');
+}
+async function loadQPs(q='') { const res=await fetch(`/api/question_papers?q=${encodeURIComponent(q)}`); const d=await res.json();
+  document.getElementById('qp-results').innerHTML=d.question_papers.map(qp=>`<div class="paper-card"><div class="paper-title">${qp.subject}</div><div class="paper-footer"><button class="btn btn-sm btn-primary" onclick="openModal(${qp.id},'${esc(qp.subject)}','read','manual')">Practice</button></div></div>`).join('');
+}
+async function loadLibrary() { const res=await fetch('/api/library'); const d=await res.json(); libraryIds=new Set(d.papers.map(p=>p.id)); renderPapers(d.papers,'library-list','library'); }
+async function toggleRead(id, s) { await fetch(`/api/library/mark_read/${id}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({is_read:s})}); loadLibrary(); loadStats(); }
+async function saveToLibrary(id) { await fetch(`/api/library/save/${id}`,{method:'POST'}); libraryIds.add(id); doSearch(); loadStats(); }
+
+function openModal(id, title, tab, type='research') {
+  modalPaperId=id; modalPaperType=type; summaryCache={}; summaryLevel='expert'; 
+  document.getElementById('modal-paper-title').textContent=title;
+  document.querySelectorAll('.level-btn').forEach(b=>b.classList.toggle('active', b.innerText.includes('PhD')));
+  document.getElementById('paper-modal').classList.add('active'); switchTab(tab||'read');
+}
+function closeModal() { document.getElementById('paper-modal').classList.remove('active'); }
+function switchTab(t) {
+  ['read','summary','notes','chat'].forEach(tab=>{ const p=document.getElementById('panel-'+tab), b=document.getElementById('tab-'+tab); if(p)p.style.display=tab===t?'block':'none'; if(b)b.classList.toggle('active',tab===t); });
+  if(t==='read') loadFullText(); if(t==='notes') loadNotes(); if(t==='summary') loadSummary();
+}
+async function loadNotes() {
+  const area=document.getElementById('paper-notes-area'); area.value='Loading...'; setNoteMode('type'); if(canvas) clearCanvas();
+  try {
+    const res=await fetch(`/api/library/${modalPaperId}/notes?type=${modalPaperType}`); const d=await res.json(); area.value=d.notes||'';
+    if(d.handwritten_notes) { const img=new Image(); img.onload=()=>{ if(!canvas)initCanvas(); clearCanvas(); ctx.drawImage(img,0,0); }; img.src=d.handwritten_notes; }
+  } catch(e){ area.value='Error loading notes.'; }
+}
+async function saveNotes() {
+  const notes=document.getElementById('paper-notes-area').value, hw=canvas?canvas.toDataURL():null;
+  await fetch(`/api/library/${modalPaperId}/notes?type=${modalPaperType}`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({notes,handwritten_notes:hw})});
+  alert('Notes Saved!'); if(currentPage==='notes') loadAllNotes();
+}
+function setLevel(l,btn) { summaryLevel=l; document.querySelectorAll('.level-btn').forEach(b=>b.classList.remove('active')); btn.classList.add('active'); loadSummary(); }
+async function loadFullText() { const el=document.getElementById('read-body'); el.textContent='Fetching full text...'; const res=await fetch(`/api/papers/${modalPaperId}/text?type=${modalPaperType}`); const d=await res.json(); el.textContent=d.full_text||'No text available.'; }
+async function loadSummary() { 
+  const body = document.getElementById('summary-body');
+  if(summaryCache[summaryLevel]) {
+    body.innerHTML = summaryCache[summaryLevel].replace(/\n/g,'<br>');
+    return;
+  }
+  body.innerHTML = '<div style="text-align:center;padding:40px;color:var(--text-muted)">🤖 Generating ' + summaryLevel + ' level summary...</div>';
+  try {
+    const res = await fetch(`/api/summarize/${modalPaperId}?level=${summaryLevel}&type=${modalPaperType}`); 
+    const d = await res.json(); 
+    summaryCache[summaryLevel] = d.summary; 
+    body.innerHTML = d.summary.replace(/\n/g,'<br>'); 
+    document.getElementById('audio-row').style.display='flex'; 
+  } catch(e) {
+    body.innerHTML = '<div style="color:red">Failed to generate summary.</div>';
+  }
+}
+async function loadAudio() { const btn=document.getElementById('audio-btn'), player=document.getElementById('audio-player'); btn.disabled=true; const res=await fetch(`/api/audio/${modalPaperId}?type=${modalPaperType}`); const blob=await res.blob(); player.src=URL.createObjectURL(blob); player.play(); btn.disabled=false; }
+async function sendMiniChat() {
+  const input=document.getElementById('mini-chat-input'), msg=input.value.trim(); if(!msg||miniChatLoading)return;
+  miniChatLoading=true; const msgs=document.getElementById('mini-chat-msgs'); msgs.innerHTML+=`<div class="bubble bubble-user">${msg}</div>`;
+  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,paper_id:modalPaperId,paper_type:modalPaperType})});
+  const d=await res.json(); msgs.innerHTML+=`<div class="bubble bubble-ai">${d.response.replace(/\n/g,'<br>')}</div>`; miniChatLoading=false; input.value=''; msgs.scrollTop=msgs.scrollHeight;
+}
+async function loadAllNotes() {
+  const el=document.getElementById('all-notes-list'); el.innerHTML='Loading...';
+  try {
+    const res=await fetch('/api/all_notes'); const d=await res.json();
+    if(!d.notes.length){el.innerHTML='<div class="empty">No annotations found. Start writing on any paper!</div>';return;}
+    el.innerHTML=d.notes.map(n=>`<div class="note-card" onclick="openModal(${n.id},'${esc(n.title)}','notes','${n.type}')"><div class="paper-title">${n.title}</div>${n.handwritten_notes?`<img src="${n.handwritten_notes}" class="note-canvas-preview">`:''}${n.notes?`<div class="note-preview">${n.notes.slice(0,100)}...</div>`:''}</div>`).join('');
+  } catch(e){ el.innerHTML='Error.'; }
+}
+async function loadChatPapers() {
+  const res=await fetch('/api/library'); const d=await res.json();
+  const sel=document.getElementById('chat-paper-select'); d.papers.forEach(p=>{const o=document.createElement('option');o.value=p.id;o.textContent=p.title.slice(0,40);sel.appendChild(o);});
+}
+async function sendChat() {
+  const input=document.getElementById('chat-input'), msg=input.value.trim(), pid=document.getElementById('chat-paper-select').value; if(!msg)return;
+  const msgs=document.getElementById('chat-msgs'); msgs.innerHTML+=`<div class="bubble bubble-user">${msg}</div>`;
+  const res=await fetch('/api/chat',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({message:msg,paper_id:pid})});
+  const d=await res.json(); msgs.innerHTML+=`<div class="bubble bubble-ai">${d.response.replace(/\n/g,'<br>')}</div>`; input.value=''; msgs.scrollTop=msgs.scrollHeight;
+}
+async function loadStudyPapers() { const res=await fetch('/api/library'); const d=await res.json(); renderPapers(d.papers,'study-paper-list','study'); }
+async function startStudy(id, title) { const res=await fetch(`/api/flashcards/${id}`); const d=await res.json(); if(!d.flashcards.length)return alert('No cards generated for this paper yet.'); studyCards=d.flashcards; studyIdx=0; document.getElementById('study-select').style.display='none'; document.getElementById('study-session').style.display='block'; document.getElementById('study-title').textContent=title; showCard(); }
+function showCard() { const c=studyCards[studyIdx]; document.getElementById('fc-text').textContent=c.question; studyFlipped=false; document.getElementById('fc-grade').style.display='none'; }
+function flipCard() { if(studyFlipped)return; studyFlipped=true; document.getElementById('fc-text').textContent=studyCards[studyIdx].answer; document.getElementById('fc-grade').style.display='flex'; }
+async function gradeCard(q) { await fetch(`/api/flashcards/${studyCards[studyIdx].id}/submit`,{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({quality:q})}); studyIdx=(studyIdx+1)%studyCards.length; showCard(); }
+function exitStudy() { document.getElementById('study-select').style.display='block'; document.getElementById('study-session').style.display='none'; }
+async function doSynthesize() { const topic=document.getElementById('syn-topic').value; if(!topic)return; const body=document.getElementById('lab-body'); document.getElementById('lab-results').style.display='block'; body.innerHTML='Generating cross-paper analysis...'; const res=await fetch('/api/synthesize',{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify({topic})}); const d=await res.json(); body.innerHTML=d.synthesis.replace(/\n/g,'<br>'); }
+async function findGaps() { const body=document.getElementById('lab-body'); document.getElementById('lab-results').style.display='block'; body.innerHTML='Identifying research gaps in your library...'; const res=await fetch('/api/gap_finder'); const d=await res.json(); body.innerHTML=d.gap.replace(/\n/g,'<br>'); }
+
+init();
+const _of=window.fetch; window.fetch=async(...a)=>{const r=await _of(...a);if(r.status===401)location.href='/?expired=true';return r;};
+</script>
+</body>
+</html>

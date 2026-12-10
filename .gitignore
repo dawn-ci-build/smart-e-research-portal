@@ -1,0 +1,32 @@
+# Python
+__pycache__/
+*.pyc
+venv/
+.venv/
+.pytest_cache/
+.ruff_cache/
+.coverage
+htmlcov/
+
+# Secrets
+.env
+.env.*
+
+# Local data: user accounts, face vectors, uploaded papers
+*.db
+data/
+uploads/
+private_library/
+.hf-cache/
+
+# Notes and dumps that aren't part of the app
+FULL_PROJECT_CODE.txt
+RESEARCH_PORTAL_COMPLETE_CODE.txt
+PROJECT_CODE.md
+PROJECT_REPORT_FINAL.md
+FIX_GUIDE.md
+new
+old
+
+# macOS
+.DS_Store

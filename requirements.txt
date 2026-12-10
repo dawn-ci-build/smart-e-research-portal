@@ -1,0 +1,15 @@
+fastapi
+uvicorn
+python-multipart
+requests
+PyJWT
+pymilvus
+insightface
+opencv-python
+numpy
+google-genai
+python-dotenv
+pymupdf
+mediapipe
+sentence-transformers
+gTTS
